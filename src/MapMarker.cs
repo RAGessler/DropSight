@@ -137,8 +137,15 @@ namespace DropSight
             go.transform.SetParent(parent, false);
             Text text = go.AddComponent<Text>();
             DynamicMap map = SceneSingleton<DynamicMap>.i;
-            Text sample = map != null ? map.GetComponentInChildren<Text>(true) : null;
-            text.font = sample != null && sample.font != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = null;
+            if (map != null)
+                foreach (Text sample in map.GetComponentsInChildren<Text>(true))
+                {
+                    if (sample.font == null || sample.font.name == "Arial" || sample.font.name == "LegacyRuntime") continue; // some map labels use Unity's own
+                    font = sample.font;
+                    break;
+                }
+            text.font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = size;
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;

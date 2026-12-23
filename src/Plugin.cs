@@ -11,7 +11,7 @@ namespace DropSight
 {
     public enum ViewPlace { Cockpit, Screen, Off }
 
-    [BepInPlugin(Id, "Drop Sight", "0.3.2")]
+    [BepInPlugin(Id, "Drop Sight", "0.3.3")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Id = "ragessler.dropsight";
@@ -29,9 +29,9 @@ namespace DropSight
             OnMap = Config.Bind("Map", "ShowOnMap", true, "Mark the landing point on the full-size map, with the fall time.");
             View = Config.Bind("Camera", "Place", ViewPlace.Cockpit, "Where the bombsight camera is shown while cargo is selected in flight. Cockpit: down to your left, so you only see it when you look there. Screen: a panel at a fixed place on screen.");
             Outside = Config.Bind("Camera", "ShowInOutsideViews", false, "Also show the bombsight camera in outside views, as a panel on screen.");
-            SeatLeft = Config.Bind("Camera", "CockpitLeft", 59f, new ConfigDescription("Cockpit: how many degrees to the left of the nose. Negative is to the right.", new AcceptableValueRange<float>(-150f, 150f)));
-            SeatDown = Config.Bind("Camera", "CockpitDown", 30f, new ConfigDescription("Cockpit: how many degrees below the nose.", new AcceptableValueRange<float>(-30f, 65f)));
-            SeatSize = Config.Bind("Camera", "CockpitSize", 26f, new ConfigDescription("Cockpit: size in degrees of your view.", new AcceptableValueRange<float>(8f, 60f)));
+            SeatLeft = Config.Bind("Camera", "CockpitLeft", 62f, new ConfigDescription("Cockpit: how many degrees to the left of the nose. Negative is to the right.", new AcceptableValueRange<float>(-150f, 150f)));
+            SeatDown = Config.Bind("Camera", "CockpitDown", 29f, new ConfigDescription("Cockpit: how many degrees below the nose.", new AcceptableValueRange<float>(-30f, 65f)));
+            SeatSize = Config.Bind("Camera", "CockpitSize", 22f, new ConfigDescription("Cockpit: size in degrees of your view.", new AcceptableValueRange<float>(8f, 60f)));
             ViewKey = Config.Bind("Camera", "Key", KeyCode.F11, "Moves the bombsight camera: cockpit, screen, off. With Shift it changes how much ground the camera shows.");
             ViewWidth = Config.Bind("Camera", "GroundShown", 2000f, new ConfigDescription("How many metres of ground the camera shows across. Very close to the ground it shows less.", new AcceptableValueRange<float>(100f, 10000f)));
             ViewSize = Config.Bind("Camera", "PanelSize", 300f, new ConfigDescription("Screen: size of the panel, on a screen 1080 high.", new AcceptableValueRange<float>(100f, 1000f)));

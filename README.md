@@ -42,9 +42,9 @@ After each drop the mod writes how far it landed from the marker to `BepInEx\Log
 
 ## Status
 
-Built for game version 0.35. Ten logged drops, with falls of 1 to 4 minutes, landed 1 to 28 m from the marker. One-press drops work, and vehicles dropped that way landed 12 to 30 m from the marker. The view in the cockpit works in the game; its default place was moved slightly in 0.3.2 and that place is not yet tested. Multiplayer is not tested.
+Built for game version 0.35. Ten logged drops, with falls of 1 to 4 minutes, landed 1 to 28 m from the marker. One-press drops work, and vehicles dropped that way landed 12 to 30 m from the marker. The view in the cockpit was checked in the C-75, the UH-90 and the VL-49. Multiplayer is not tested.
 
-Two quirks of the game are allowed for. Containers and pallets get two sets of parachutes. And cargo dropped in a climb falls faster, because the game takes the moment it stops rising for a landing and weakens its parachutes. Together they match the fall times of the four pallets logged so far, but have not been checked with new drops. Each container's fall is written to the log for that.
+Two quirks of the game are allowed for. Containers and pallets get two sets of parachutes. And cargo dropped in a climb falls faster, because the game takes the moment it stops rising for a landing and weakens its parachutes. Four test drops of the small munitions pallet from the C-75, two level from 1200 m and two while climbing at about 16 m/s, fell for a time within 4 s of the prediction and came down 17 to 56 m from the marker.
 
 ## Build
 
