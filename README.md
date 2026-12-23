@@ -1,0 +1,51 @@
+# Drop Sight
+
+A Nuclear Option mod that shows where airdropped cargo will actually land.
+
+From high up, cargo hangs under its parachutes for minutes and the wind carries it a long way, so a sight in the cockpit ends up on the floor or behind you. This mod shows the landing point in two other places:
+
+- **On the minimap and the full-size map**: a ring at the landing point, with a line to it from your aircraft. The full-size map also shows the fall time.
+- **In a bombsight camera**: a view of the ground from under the aircraft. The cross marks the landing point and the way you are flying is up. Fly so that your target moves down to the cross, then drop.
+
+The camera picture sits in the cockpit, down to your left, where the cockpit blocks the view anyway. Look there to see it; it never covers the view ahead. F11 moves it to a panel on screen instead. It is off in outside views, unless you turn on `ShowInOutsideViews`.
+
+Both appear when cargo is selected and you are more than 5 m up. They turn to the alert colour and say WATER if the cargo would come down in water.
+
+## Doors
+
+In the unmodded game, pressing drop with closed doors only opens them, and you have to press again. With this mod, in flight, **one press opens the doors and drops as soon as they are open**. The marker allows for the time the doors still need, and DOORS shows it, so with doors open or closed it is always where the cargo lands if you press now. Hold your course while they open.
+
+The first drop from each kind of aircraft measures its doors, which makes later ones more exact. Turn all this off with `DropOnFirstPress`: then the marker shows a drop with open doors.
+
+This also works in multiplayer when the host does not have the mod.
+
+## Install
+
+Needs BepInEx 5. Copy `DropSight.dll` into `Nuclear Option\BepInEx\plugins\DropSight\`.
+
+## Keys
+
+| Key | Action |
+|---|---|
+| F11 | Bombsight camera: in the cockpit, on screen, off |
+| Shift+F11 | Change how much ground it shows: 1, 2, 4 or 8 km |
+
+## Settings
+
+`BepInEx\config\ragessler.dropsight.cfg`, created on first run. Place and size of the camera picture in the cockpit and on screen, a redraw limit if the camera costs too much performance, key, one-press drops, and switches for each map.
+
+## Accuracy
+
+The prediction follows the game's own parachute code, with the current average wind. Gusts are left out, and so is any change of wind during the fall, so high drops are less certain than low ones. In multiplayer, drops leave slightly late by your connection delay.
+
+After each drop the mod writes how far it landed from the marker to `BepInEx\LogOutput.log`.
+
+## Status
+
+Built for game version 0.35. Ten logged drops, with falls of 1 to 4 minutes, landed 1 to 28 m from the marker. One-press drops work, and vehicles dropped that way landed 12 to 30 m from the marker. The view in the cockpit works in the game; its default place was moved slightly in 0.3.2 and that place is not yet tested. Multiplayer is not tested.
+
+Two quirks of the game are allowed for. Containers and pallets get two sets of parachutes. And cargo dropped in a climb falls faster, because the game takes the moment it stops rising for a landing and weakens its parachutes. Together they match the fall times of the four pallets logged so far, but have not been checked with new drops. Each container's fall is written to the log for that.
+
+## Build
+
+Run `build.ps1`. It needs the game with BepInEx, but no .NET SDK.
