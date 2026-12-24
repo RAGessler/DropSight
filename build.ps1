@@ -28,7 +28,7 @@ $module.Dispose()
 
 $refs = @('mscorlib', 'netstandard', 'System', 'System.Core', 'UnityEngine', 'UnityEngine.CoreModule', 'UnityEngine.UI', 'UnityEngine.UIModule',
     'UnityEngine.IMGUIModule', 'UnityEngine.InputLegacyModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule',
-    'Unity.RenderPipelines.Core.Runtime', 'Unity.RenderPipelines.Universal.Runtime', 'Assembly-CSharp', 'Mirage' |
+    'Unity.RenderPipelines.Core.Runtime', 'Unity.RenderPipelines.Universal.Runtime', 'Unity.TextMeshPro', 'Assembly-CSharp', 'Mirage' |
     ForEach-Object { "$managed\$_.dll" }) + "$Game\BepInEx\core\BepInEx.dll", "$Game\BepInEx\core\0Harmony.dll"
 & $csc /nologo /noconfig /nostdlib+ /target:library "/out:$PSScriptRoot\dist\DropSight.dll" `
     ($refs | ForEach-Object { "/reference:$_" }) "$PSScriptRoot\src\*.cs"

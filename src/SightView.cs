@@ -7,7 +7,8 @@ namespace DropSight
 {
     // The bombsight: a camera under the aircraft that keeps the landing point in its middle. Up in the picture
     // is the way you are flying, so the ground comes in from the top. It is shown either in a panel on screen
-    // or at a fixed place in the cockpit, where you only see it when you look there.
+    // or at a fixed place in the cockpit, where you only see it when you look there. With Tactical Map MFD it also
+    // has a page of its own beside the full-size map.
     internal static class SightView
     {
         private const int Pixels = 512;
@@ -15,12 +16,31 @@ namespace DropSight
         private static Camera camera;
         private static ColorAdjustments picture;
         private static RenderTexture texture;
-        private static RectTransform frame;
-        private static Image[] marks;
-        private static Text label, scale;
+        private static Picture own, page; // in our panel, and on the MFD page
+        private static RectTransform frame { get { return own.Frame; } }
+        private static Text label { get { return own.Label; } }
+        private static Text scale { get { return own.Scale; } }
         private static float nextFrame;
         private static Vector3 heading;
         private static Aircraft seat; // the aircraft whose cockpit the panel is in, or null for a place on screen
+
+        // The camera's picture with the cross and the readings on it.
+        private class Picture
+        {
+            public RectTransform Frame;
+            public RawImage View;
+            public Image[] Marks;
+            public Text Label, Scale;
+
+            public void Write(Prediction p)
+            {
+                Color colour = MapMarker.Colour(p);
+                foreach (Image m in Marks) m.color = colour;
+                Label.color = Scale.color = colour;
+                Label.text = Plugin.Describe(p);
+                Scale.text = UnitConverter.DistanceReading(Plugin.ViewWidth.Value) + " wide";
+            }
+        }
 
         internal static void Remove()
         {
@@ -34,6 +54,7 @@ namespace DropSight
                 Object.Destroy(texture);
             }
             rig = panel = null;
+            own = null; // the MFD page stays, it belongs to the map
             camera = null;
             picture = null;
             texture = null;
@@ -46,14 +67,63 @@ namespace DropSight
             if (panel != null && panel.activeSelf) panel.SetActive(false);
         }
 
+        // On the MFD page, which is only there with the full-size map open. Without a prediction it says what is missing.
+        internal static void DrawPage(Aircraft plane, Prediction p)
+        {
+            seat = null;
+            if (panel != null && panel.activeSelf) panel.SetActive(false);
+            if (page == null || page.Frame == null) return;
+            bool on = p != null;
+            if (page.View.enabled != on)
+            {
+                page.View.enabled = page.Scale.enabled = on;
+                foreach (Image m in page.Marks) m.enabled = on;
+            }
+            if (!on)
+            {
+                Hide();
+                page.Label.color = Color.white;
+                page.Label.text = plane == null ? "NO AIRCRAFT" : "SELECT CARGO IN FLIGHT";
+                return;
+            }
+            Ready();
+            page.View.texture = texture;
+            if (!rig.activeSelf) rig.SetActive(true);
+            Aim(plane, p);
+            Shoot();
+            page.Write(p);
+        }
+
+        internal static void BuildPage(RectTransform parent, Vector2 middle, float size)
+        {
+            page = BuildPicture(parent);
+            page.Frame.anchorMin = page.Frame.anchorMax = page.Frame.pivot = new Vector2(0.5f, 0.5f);
+            page.Frame.anchoredPosition = middle;
+            page.Frame.sizeDelta = new Vector2(size, size);
+            page.View.enabled = page.Scale.enabled = false;
+            foreach (Image m in page.Marks) m.enabled = false;
+        }
+
+        private static void Ready()
+        {
+            if (rig != null && panel != null) return;
+            Remove();
+            BuildCamera();
+            BuildPanel();
+            panel.SetActive(false);
+        }
+
+        // Drawing it less often than the main view is cheaper, but the ground then moves in visible steps.
+        private static void Shoot()
+        {
+            int limit = Plugin.ViewRate.Value;
+            camera.enabled = limit <= 0 || Time.unscaledTime >= nextFrame;
+            if (camera.enabled && limit > 0) nextFrame = Time.unscaledTime + 1f / limit;
+        }
+
         internal static void Draw(Aircraft plane, Prediction p, bool cockpit)
         {
-            if (rig == null || panel == null)
-            {
-                Remove();
-                BuildCamera();
-                BuildPanel();
-            }
+            Ready();
             if (!rig.activeSelf) rig.SetActive(true);
             if (!panel.activeSelf) panel.SetActive(true);
 
@@ -79,22 +149,14 @@ namespace DropSight
                 camera.enabled = false; // costs nothing while you look elsewhere
                 return;
             }
-            // Drawing it less often than the main view is cheaper, but the ground then moves in visible steps.
-            int limit = Plugin.ViewRate.Value;
-            camera.enabled = limit <= 0 || Time.unscaledTime >= nextFrame;
-            if (camera.enabled && limit > 0) nextFrame = Time.unscaledTime + 1f / limit;
-
-            Color colour = MapMarker.Colour(p);
-            foreach (Image m in marks) m.color = colour;
-            label.color = scale.color = colour;
-            label.text = Plugin.Describe(p);
-            scale.text = UnitConverter.DistanceReading(Plugin.ViewWidth.Value) + " wide";
+            Shoot();
+            own.Write(p);
         }
 
         // Again once every LateUpdate is done, when your view has its final direction for this frame.
         private static void Follow()
         {
-            if (seat != null && frame != null && frame.gameObject.activeSelf) InCockpit();
+            if (seat != null && own != null && frame != null && frame.gameObject.activeSelf) InCockpit();
         }
 
         // Puts the panel where its place in the cockpit appears on screen. Returns whether any of it is in view.
@@ -186,18 +248,25 @@ namespace DropSight
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
-            frame = Draw2D.NewImage("Frame", panel.transform, null).rectTransform;
+            own = BuildPicture(panel.transform);
+            Canvas.willRenderCanvases += Follow;
+        }
+
+        private static Picture BuildPicture(Transform parent)
+        {
+            Picture made = new Picture();
+            RectTransform frame = made.Frame = Draw2D.NewImage("Frame", parent, null).rectTransform;
             frame.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.8f);
 
             GameObject view = new GameObject("View", typeof(RectTransform));
             view.transform.SetParent(frame, false);
-            RawImage raw = view.AddComponent<RawImage>();
+            RawImage raw = made.View = view.AddComponent<RawImage>();
             raw.texture = texture;
             raw.raycastTarget = false;
             Span(raw.rectTransform, Vector2.zero, Vector2.one, 2f);
 
             // A cross with an open middle, and a dot on the exact spot.
-            marks = new Image[5];
+            Image[] marks = made.Marks = new Image[5];
             for (int i = 0; i < 4; i++) marks[i] = Draw2D.NewImage("Hair", frame, null);
             Hair(marks[0], new Vector2(0.1f, 0.5f), new Vector2(0.45f, 0.5f));
             Hair(marks[1], new Vector2(0.55f, 0.5f), new Vector2(0.9f, 0.5f));
@@ -206,13 +275,13 @@ namespace DropSight
             marks[4] = Draw2D.NewImage("Dot", frame, Draw2D.Disc);
             marks[4].rectTransform.sizeDelta = new Vector2(5f, 5f);
 
-            label = Draw2D.NewText("Label", frame, 15);
+            Text label = made.Label = Draw2D.NewText("Label", frame, 15);
             label.alignment = TextAnchor.LowerLeft;
             Span(label.rectTransform, Vector2.zero, Vector2.one, 7f);
-            scale = Draw2D.NewText("Scale", frame, 13);
+            Text scale = made.Scale = Draw2D.NewText("Scale", frame, 13);
             scale.alignment = TextAnchor.UpperRight;
             Span(scale.rectTransform, Vector2.zero, Vector2.one, 7f);
-            Canvas.willRenderCanvases += Follow;
+            return made;
         }
 
         private static void Span(RectTransform r, Vector2 min, Vector2 max, float margin)

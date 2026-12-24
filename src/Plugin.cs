@@ -12,11 +12,12 @@ namespace DropSight
     public enum ViewPlace { Cockpit, Screen, Off }
 
     [BepInPlugin(Id, "Drop Sight", "0.3.3")]
+    [BepInDependency(TacticalLink.Id, BepInDependency.DependencyFlags.SoftDependency)] // only so that it loads first
     public class Plugin : BaseUnityPlugin
     {
         public const string Id = "ragessler.dropsight";
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> OnMap, OnMinimap, OnePress, Outside, LogDrops;
+        internal static ConfigEntry<bool> OnMap, OnMinimap, OnePress, Outside, LogDrops, OnMfd;
         internal static ConfigEntry<ViewPlace> View;
         internal static ConfigEntry<float> ViewWidth, ViewSize, ViewX, ViewY, SeatLeft, SeatDown, SeatSize;
         internal static ConfigEntry<int> ViewRate;
@@ -38,6 +39,7 @@ namespace DropSight
             ViewX = Config.Bind("Camera", "PanelX", 0.01f, new ConfigDescription("Screen: panel position, 0 = left edge, 1 = right edge.", new AcceptableValueRange<float>(0f, 1f)));
             ViewY = Config.Bind("Camera", "PanelY", 0.6f, new ConfigDescription("Screen: panel position, 0 = bottom, 1 = top.", new AcceptableValueRange<float>(0f, 1f)));
             ViewRate = Config.Bind("Camera", "MaxFramesPerSecond", 0, new ConfigDescription("Limits how often the camera picture is redrawn, to save performance. 0 = every frame, which is the smoothest.", new AcceptableValueRange<int>(0, 120)));
+            OnMfd = Config.Bind("Camera", "TacticalMapMfdPage", true, "With Tactical Map MFD installed: add a DROP page with the bombsight camera to the panels beside the full-size map. Takes effect after a restart.");
             OnePress = Config.Bind("Doors", "DropOnFirstPress", true, "In flight, pressing drop with the doors closed opens them and drops as soon as they are open. The marker allows for the time they need. Off: the first press only opens the doors, as in the unmodded game, and the marker shows a drop with open doors.");
             LogDrops = Config.Bind("Debug", "LogDrops", true, "After each drop, write how far it landed from the marker to BepInEx's log.");
 
@@ -49,6 +51,7 @@ namespace DropSight
                 Harmony harmony = new Harmony(Id);
                 harmony.PatchAll(typeof(DropPatch));
                 harmony.PatchAll(typeof(FirePatch));
+                TacticalLink.Start(harmony);
             }
             catch (Exception ex)
             {
@@ -135,7 +138,8 @@ namespace DropSight
             if (viewFailed) return;
             try
             {
-                if (prediction != null && Plugin.View.Value != ViewPlace.Off && ViewAllowed())
+                if (TacticalLink.PageOpen) SightView.DrawPage(plane, prediction);
+                else if (prediction != null && Plugin.View.Value != ViewPlace.Off && ViewAllowed())
                     SightView.Draw(plane, prediction, Plugin.View.Value == ViewPlace.Cockpit && CameraStateManager.cameraMode == CameraMode.cockpit);
                 else SightView.Hide();
             }
@@ -184,9 +188,14 @@ namespace DropSight
             }
             else
             {
-                float width = Plugin.ViewWidth.Value;
-                Plugin.ViewWidth.Value = width < 1000f ? 1000f : width < 2000f ? 2000f : width < 4000f ? 4000f : width < 8000f ? 8000f : 1000f;
+                NextWidth();
             }
+        }
+
+        internal static void NextWidth()
+        {
+            float width = Plugin.ViewWidth.Value;
+            Plugin.ViewWidth.Value = width < 1000f ? 1000f : width < 2000f ? 2000f : width < 4000f ? 4000f : width < 8000f ? 8000f : 1000f;
         }
     }
 

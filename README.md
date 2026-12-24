@@ -19,6 +19,12 @@ The first drop from each kind of aircraft measures its doors, which makes later 
 
 This also works in multiplayer when the host does not have the mod.
 
+## With Tactical Map MFD
+
+If [Tactical Map MFD](https://github.com/oguzdeler/TacticalMapMFD) is installed, the panels beside the full-size map get a **DROP** page with the bombsight camera, so you can watch the landing point there with the map open. `GROUND SHOWN` on it does the same as Shift+F11. The page works whatever F11 is set to. Distances follow the units chosen in that mod.
+
+It takes one of the free buttons beside the map. If other mods have used them all, there is no page and the log says so. Tested with 1.2.0. To turn the page off, set `TacticalMapMfdPage` to `false` and restart.
+
 ## Install
 
 Needs BepInEx 5. Copy `DropSight.dll` into `Nuclear Option\BepInEx\plugins\DropSight\`.
