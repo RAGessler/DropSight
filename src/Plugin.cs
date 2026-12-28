@@ -17,7 +17,7 @@ namespace DropSight
     {
         public const string Id = "ragessler.dropsight";
         internal static ManualLogSource Log;
-        internal static ConfigEntry<bool> OnMap, OnMinimap, OnePress, Outside, LogDrops, OnMfd;
+        internal static ConfigEntry<bool> OnMap, OnMinimap, OnePress, Outside, LogDrops, OnMfd, OnCompass;
         internal static ConfigEntry<ViewPlace> View;
         internal static ConfigEntry<float> ViewWidth, ViewSize, ViewX, ViewY, SeatLeft, SeatDown, SeatSize;
         internal static ConfigEntry<int> ViewRate;
@@ -40,6 +40,7 @@ namespace DropSight
             ViewY = Config.Bind("Camera", "PanelY", 0.6f, new ConfigDescription("Screen: panel position, 0 = bottom, 1 = top.", new AcceptableValueRange<float>(0f, 1f)));
             ViewRate = Config.Bind("Camera", "MaxFramesPerSecond", 0, new ConfigDescription("Limits how often the camera picture is redrawn, to save performance. 0 = every frame, which is the smoothest.", new AcceptableValueRange<int>(0, 120)));
             OnMfd = Config.Bind("Camera", "TacticalMapMfdPage", true, "With Tactical Map MFD installed: add a DROP page with the bombsight camera to the panels beside the full-size map. Takes effect after a restart.");
+            OnCompass = Config.Bind("Compass", "MarkDestroyedAirfields", true, "While a vehicle is selected to drop, mark your side's destroyed airfields on the HUD's compass, with the heading to fly.");
             OnePress = Config.Bind("Doors", "DropOnFirstPress", true, "In flight, pressing drop with the doors closed opens them and drops as soon as they are open. The marker allows for the time they need. Off: the first press only opens the doors, as in the unmodded game, and the marker shows a drop with open doors.");
             LogDrops = Config.Bind("Debug", "LogDrops", true, "After each drop, write how far it landed from the marker to BepInEx's log.");
 
@@ -48,6 +49,7 @@ namespace DropSight
                 // Fails here, once, if a game update moved something this mod relies on.
                 RuntimeHelpers.RunClassConstructor(typeof(Cargo).TypeHandle);
                 RuntimeHelpers.RunClassConstructor(typeof(Doors).TypeHandle);
+                RuntimeHelpers.RunClassConstructor(typeof(Airfields).TypeHandle);
                 Harmony harmony = new Harmony(Id);
                 harmony.PatchAll(typeof(DropPatch));
                 harmony.PatchAll(typeof(FirePatch));
@@ -92,7 +94,7 @@ namespace DropSight
         private Aircraft plane;
         private Prediction prediction;
         private float nextPrediction;
-        private bool markerFailed, viewFailed;
+        private bool markerFailed, viewFailed, compassFailed;
 
         // The landing point as drawn. Each new prediction moves it over smoothly rather than at once.
         internal static GlobalPosition Shown;
@@ -117,6 +119,7 @@ namespace DropSight
                 DropLog.Forget();
                 MapMarker.Remove();
                 SightView.Remove();
+                Airfields.Remove();
             }
             DropLog.Watch();
             Doors.Watch();
@@ -134,6 +137,16 @@ namespace DropSight
                 markerFailed = true;
                 prediction = null;
                 MapMarker.Remove();
+            }
+            try
+            {
+                if (!compassFailed) Airfields.Draw(plane);
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError("Airfields on the compass stopped: " + ex);
+                compassFailed = true;
+                Airfields.Remove();
             }
             if (viewFailed) return;
             try

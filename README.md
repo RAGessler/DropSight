@@ -19,6 +19,12 @@ The first drop from each kind of aircraft measures its doors, which makes later 
 
 This also works in multiplayer when the host does not have the mod.
 
+## Destroyed airfields
+
+While a vehicle is selected to drop, the HUD's compass marks your side's destroyed airfields, so you can fly there and drop it. Each gets a diamond on the compass with its heading, and the nearest also its name and distance. Those further round than the compass shows are listed beside it, on the side to turn to. Works on the 3D HUD and the flat one.
+
+Destroyed means that no hangar is left standing, the same as "No Hangars" on the game's map. The mark goes once a hangar is repaired. Only your own side's airfields are marked, because the game's map does not show what state the enemy's are in either. Ships are left out. Turn it off with `MarkDestroyedAirfields`.
+
 ## With Tactical Map MFD
 
 If [Tactical Map MFD](https://github.com/oguzdeler/TacticalMapMFD) is installed, the panels beside the full-size map get a **DROP** page with the bombsight camera, so you can watch the landing point there with the map open. `GROUND SHOWN` on it does the same as Shift+F11. The page works whatever F11 is set to. Distances follow the units chosen in that mod.
