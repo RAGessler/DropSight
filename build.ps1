@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Force "$PSScriptRoot\dist", "$PSScriptRoot\tests\b
 # The prediction itself needs nothing from the game but Unity's vector maths.
 Copy-Item "$managed\UnityEngine.CoreModule.dll", "$managed\netstandard.dll" "$PSScriptRoot\tests\bin"
 & $csc /nologo "/out:$PSScriptRoot\tests\bin\Tests.exe" "/reference:$managed\UnityEngine.CoreModule.dll" "/reference:$managed\netstandard.dll" `
-    "$PSScriptRoot\src\Fall.cs" "$PSScriptRoot\tests\Tests.cs"
+    "$PSScriptRoot\src\Fall.cs" "$PSScriptRoot\src\CompassLayout.cs" "$PSScriptRoot\tests\Tests.cs"
 if ($LASTEXITCODE -ne 0) { throw "Test build failed" }
 & "$PSScriptRoot\tests\bin\Tests.exe"
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }

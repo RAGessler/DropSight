@@ -19,8 +19,44 @@ namespace DropSight
 
             NoChute();
             Slope();
+            Compass();
             Console.WriteLine(failed == 0 ? "all tests passed" : failed + " FAILED");
             Environment.Exit(failed);
+        }
+
+        private static Spot At(float bearing, string name)
+        {
+            Spot s = new Spot();
+            s.Bearing = bearing;
+            s.Name = name;
+            s.Range = "9km";
+            return s;
+        }
+
+        private static void Compass()
+        {
+            Check(CompassLayout.Bearing(0f, 1f) == 0f && Mathf.Abs(CompassLayout.Bearing(1f, 0f) - 90f) < 0.01f && Mathf.Abs(CompassLayout.Bearing(-1f, 0f) - 270f) < 0.01f, "bearings");
+            Check(CompassLayout.Turn(350f, 10f) == 20f && CompassLayout.Turn(10f, 350f) == -20f && CompassLayout.Turn(0f, 270f) == -90f, "turns across north");
+            Check(CompassLayout.Heading(359.7f) == "000" && CompassLayout.Heading(7f) == "007", "headings");
+
+            // Flying 350: one on the tape, one left of it, two right of it.
+            var spots = new System.Collections.Generic.List<Spot> { At(12.5f, "Near"), At(200f, "B"), At(60f, "C"), At(90f, "D") };
+            var marks = CompassLayout.Arrange(spots, 350f, 0.04f);
+            Check(marks.Count == 3, "four airfields in three marks");
+            Check(marks[0].Side == 0 && Mathf.Abs(marks[0].Across - 0.5f) < 0.001f && marks[0].Text == "Near\n012 9km", "nearest has name and distance");
+            Check(marks[1].Side == -1 && marks[1].Text == "< 200", "text for the left");
+            Check(marks[2].Side == 1 && marks[2].Text == "060  090 >", "text for the right");
+
+            // Close together: the further one keeps its diamond but not its text.
+            marks = CompassLayout.Arrange(new System.Collections.Generic.List<Spot> { At(0f, "Near"), At(3f, "B"), At(30f, "C") }, 0f, 0.04f);
+            Check(marks.Count == 3 && marks[1].Text == "" && marks[2].Text == "030", "overlap");
+
+            // A long name is on a line of its own, so it does not push out the headings beside it.
+            marks = CompassLayout.Arrange(new System.Collections.Generic.List<Spot> { At(0f, "South Boscali General Aviation"), At(18f, "B") }, 0f, 0.04f);
+            Check(marks[1].Text == "018", "long name");
+
+            marks = CompassLayout.Arrange(new System.Collections.Generic.List<Spot> { At(180f, "Behind") }, 10f, 0.04f);
+            Check(marks.Count == 1 && marks[0].Side == 1 && marks[0].Text == "Behind\n180 9km >", "straight behind");
         }
 
         private static float Density(float y) { return Mathf.Exp(-y / 8500f); }
